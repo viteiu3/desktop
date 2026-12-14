@@ -31,8 +31,9 @@ jobs:
           gradle-version: '8.9'
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec vite build --config vite.android.config.ts
-      - name: Install Android SDK
-        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
       - name: Assemble and lint
         run: gradle -p android :app:assembleDebug :app:lintDebug --no-daemon
       - name: Verify signed debug APK
