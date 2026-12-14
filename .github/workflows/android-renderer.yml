@@ -1,0 +1,31 @@
+name: Android renderer feasibility
+
+on:
+  push:
+    branches: [feat/android-port]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  renderer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build renderer independently of Electron
+        run: pnpm exec vite build --config vite.android.config.ts
+      - name: Check intermediate bundle
+        run: |
+          test -s dist-android/index.html
+          test ! -e dist-electron
+      # No binary or renderer artifacts are published from the fork.
