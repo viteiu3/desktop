@@ -1,0 +1,52 @@
+name: Android APK preview
+on:
+  push:
+    branches: [feat/android-port]
+    paths:
+      - 'android/**'
+      - 'vite.android.config.ts'
+      - '.github/workflows/android-apk-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec vite build --config vite.android.config.ts
+      - name: Install Android SDK
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Assemble and lint
+        run: gradle -p android :app:assembleDebug :app:lintDebug --no-daemon
+      - name: Verify signed debug APK
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK"
+          unzip -l "$APK" | grep 'assets/index.html'
+      - name: Encrypt personal test package (no public APK)
+        run: |
+          openssl cms -encrypt -binary -aes-256-cbc -in android/app/build/outputs/apk/debug/app-debug.apk -outform DER -out android-preview.apk.cms android/preview-recipient.pem
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-preview-encrypted
+          path: android-preview.apk.cms
+          retention-days: 1
+          if-no-files-found: error
