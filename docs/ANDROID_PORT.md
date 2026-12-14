@@ -1,8 +1,7 @@
 # Android port feasibility (draft)
 
 This upstream contribution evaluates a mobile target using the 2.2.0 release
-(commit 157c0ac832cfca6a73b4b423f56a715b197c545a). It is not a release, an
-independent app, or a working APK. The existing desktop build is unchanged.
+(commit 157c0ac832cfca6a73b4b423f56a715b197c545a). It is not a release, an independent app, or a functional streaming client. The existing desktop build is unchanged.
 All work remains subject to the Liner license and upstream review.
 
 ## Implemented
@@ -18,6 +17,19 @@ pnpm exec vite build --config vite.android.config.ts
 ```
 
 Output: `dist-android/`. Do not publish the bundle or binaries from this fork.
+
+## Native preview packaging
+
+The `android/` Gradle project packages the unchanged renderer in a native Android WebView. It serves the local bundle over the AndroidX asset origin, blocks external top-level navigation, disallows cleartext and file/content access, and provides no fabricated native IPC interface. The app displays a persistent warning not to enter credentials. This is a diagnostic preview, not a usable music player.
+
+Build locally with Android SDK 35, Java 17 and Gradle 8.9:
+
+```sh
+pnpm exec vite build --config vite.android.config.ts
+gradle -p android :app:assembleDebug :app:lintDebug
+```
+
+The debug APK is `android/app/build/outputs/apk/debug/app-debug.apk`. CI checks the APK signature and packaged renderer. Its only uploaded artifact is CMS-encrypted for the individual test recipient, using a public certificate; no unencrypted APK is published on this public fork. No private key belongs in Git.
 
 ## Required before an Android APK is usable
 
@@ -50,7 +62,4 @@ unrelated app, or replace any official service.
 
 ## Validation status
 
-The renderer configuration is a preliminary source change. No native project,
-APK, device test or successful Android build is claimed. A maintainer decision
-on the official Android runtime/authentication integration is required before
-attempting a functional native package.
+The initial renderer-only CI run succeeded. The native preview project and APK workflow are now present; consult the corresponding Actions run for the actual build result. No device test or working sign-in/playback is claimed. A maintainer decision on the official Android runtime/authentication integration is required before a functional native package.
